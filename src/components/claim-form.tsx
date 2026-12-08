@@ -8,6 +8,8 @@ import { errorMessage } from "@/lib/errors";
 import { limaDate } from "@/lib/dates";
 import { validateFiles } from "@/lib/validation/files";
 import { AttachmentRecovery } from "@/components/attachment-recovery";
+import { LeafletMapPicker } from "@/components/leaflet-map-picker";
+import type { MapCoordinate } from "@/lib/map-types";
 
 export function ClaimForm() {
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
@@ -15,6 +17,7 @@ export function ClaimForm() {
   const [catalogError, setCatalogError] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [description, setDescription] = useState("");
+  const [incidentLocation, setIncidentLocation] = useState<MapCoordinate | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [registration, setRegistration] = useState<Registration | null>(null);
@@ -74,8 +77,10 @@ export function ClaimForm() {
       reclamo: {
         asunto: String(formData.get("asunto") ?? "").trim(),
         categoria_id: Number(formData.get("categoria_id")),
-        subcategoria: String(formData.get("subcategoria") ?? "").trim(),
         lugar: String(formData.get("lugar") ?? "").trim(),
+        zona_id: formData.get("zona_id") ? Number(formData.get("zona_id")) : null,
+        latitud: incidentLocation?.lat ?? null,
+        longitud: incidentLocation?.lng ?? null,
         fecha_hechos: String(formData.get("fecha_hechos") ?? ""),
         descripcion: description.trim(),
         area_orientativa_id: formData.get("area_orientativa_id")
@@ -179,9 +184,10 @@ export function ClaimForm() {
             <Field label="Asunto *" name="asunto" required className="sm:col-span-2" />
             <SelectField label="Categoría *" name="categoria_id" required items={catalog?.categorias ?? []} loading={catalogLoading} />
             <SelectField label="Área orientativa" name="area_orientativa_id" items={catalog?.areas ?? []} loading={catalogLoading} optionalLabel="Sin preferencia" />
-            <Field label="Subcategoría" name="subcategoria" />
+            {!!catalog?.zonas?.length && <SelectField label="Zona o sector (opcional)" name="zona_id" items={catalog.zonas} loading={catalogLoading} optionalLabel="No deseo indicarlo" />}
             <Field label="Fecha de los hechos" name="fecha_hechos" type="date" max={limaDate()} />
-            <Field label="Lugar de los hechos *" name="lugar" required className="sm:col-span-2" />
+            <Field label="Describe el lugar de los hechos *" name="lugar" required className="sm:col-span-2" />
+            <LeafletMapPicker value={incidentLocation} onChange={setIncidentLocation} />
             <div className="sm:col-span-2">
               <label htmlFor="descripcion" className="mb-2 block text-sm font-semibold text-slate-800">Descripción *</label>
               <textarea id="descripcion" name="descripcion" required minLength={catalog?.limites.descripcion_min} maxLength={catalog?.limites.descripcion_max} value={description} onChange={(event) => setDescription(event.target.value)} rows={5} className={controlClass} placeholder="Indica qué ocurrió, cuándo y cómo afecta a los vecinos." />
@@ -212,7 +218,7 @@ export function ClaimForm() {
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
           <label className="flex items-start gap-3 text-sm leading-6 text-slate-700">
             <input type="checkbox" name="acepta_declaracion" required className="mt-1 h-4 w-4 rounded border-slate-300 accent-blue-800" />
-            <span>Declaro que la información proporcionada es verdadera y autorizo su tratamiento para la atención de este reclamo. *</span>
+            <span>Declaro que la información proporcionada es verdadera y autorizo su tratamiento para la atención de este reclamo. Si marco el mapa, autorizo también el uso de una ubicación aproximada del lugar de los hechos. *</span>
           </label>
           {submitError && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{submitError}</p>}
           <button type="submit" disabled={!catalog || catalogLoading || submitting} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-800 px-5 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400 sm:w-auto">

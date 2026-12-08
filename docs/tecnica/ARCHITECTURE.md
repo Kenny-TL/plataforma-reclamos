@@ -1,6 +1,6 @@
 # Arquitectura
 
-Estado observado al 05/11/2026. Backend descrito desde fuentes locales; evidencias reales en [TESTING.md](TESTING.md).
+Estado observado al 05/11/2026. Backend descrito desde fuentes locales; evidencias reales en [TESTING.md](../validacion/TESTING.md).
 
 ## Mapa actual
 
@@ -56,4 +56,4 @@ Extraer gradualmente `lib/services`, `lib/types`, `lib/validation` y helpers de 
 
 Toda nueva ruta privada debe comprobar sesión/perfil en servidor antes de consultar datos. Después de confirmar esquema, incorporar layouts y módulos de personal, bandeja, detalle, reportes y configuración. El matcher no reemplaza el guard de cada recurso.
 
-No introducir otro motor de estados ni RBAC paralelo: `rpc_detalle_reclamo.acciones` orienta botones, y la RPC vuelve a validar acción/rol/área. Asignación individual y permisos granulares requieren un contrato aprobado. Orden y dependencias: [AUDIT_PHASE_0.md](AUDIT_PHASE_0.md).
+No introducir otro motor de estados ni RBAC paralelo: `rpc_detalle_reclamo.acciones` orienta botones, y la RPC vuelve a validar acción/rol/área. Asignación individual y permisos granulares requieren un contrato aprobado. Orden y dependencias: [AUDIT_PHASE_0.md](../historico/AUDIT_PHASE_0.md).

@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {["mesa_partes", "supervisor"].includes(profile.rol) && <Link className="nav-item" href="/admin/notificaciones">Notificaciones</Link>}
         {reporting && <><Link className="nav-item" href="/admin/personal">Personal municipal</Link><Link className="nav-item" href="/admin/auditoria">Auditoría</Link></>}
         <Link className="nav-item" href="/admin/permisos">Roles y acciones</Link>
+        <Link className="nav-item" href="/admin/mi-perfil">Mi perfil</Link>
         {profile.rol === "administrador" && <Link className="nav-item" href="/admin/configuracion">Configuración</Link>}
         <Link className="nav-item" href="/">Portal ciudadano ↗</Link>
       </nav></aside><main id="main-content" className="min-w-0">{children}</main>

@@ -43,7 +43,7 @@ Fuentes locales principales: `src/components/claim-*`, `turnstile-loader`, `staf
 | Correo | Worker Resend, cola/reintentos y cron propuesto; proveedor, remitente y entrega sin verificar |
 | Auditoría/configuración | Tablas, triggers y políticas locales; sin interfaz; revisar acceso por auditoría |
 
-Inventario ampliado en [MODULES.md](MODULES.md). No se declara un módulo operativo de extremo a extremo solo por su código o interfaz.
+Inventario ampliado en [MODULES.md](../tecnica/MODULES.md). No se declara un módulo operativo de extremo a extremo solo por su código o interfaz.
 
 ## Contradicciones que requieren decisión
 
@@ -92,7 +92,7 @@ Otros límites: el guard comprueba existencia de área pero no `areas.activa`; r
 | Edge sin autorización | crear-personal y enviar-notificaciones: 401; anexos vacío: 400 |
 | CORS real | Preflight 200, origen permitido localhost:3000; solo se probó ese origen |
 
-No se probaron CAPTCHA válido, cuentas activas/inactivas, IDOR, MIME, persistencia ni entrega de correo. El 307 de `/admin/reclamos` prueba el matcher, **no existencia de página**. Detalles: [TESTING.md](TESTING.md).
+No se probaron CAPTCHA válido, cuentas activas/inactivas, IDOR, MIME, persistencia ni entrega de correo. El 307 de `/admin/reclamos` prueba el matcher, **no existencia de página**. Detalles: [TESTING.md](../validacion/TESTING.md).
 
 ## Propuesta ordenada y criterios de salida
 

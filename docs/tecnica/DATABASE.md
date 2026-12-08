@@ -1,14 +1,18 @@
 # Base de datos
 
-Inventario del SQL **local**, no introspección del proyecto desplegado. Las verificaciones remotas se limitan a [TESTING.md](TESTING.md). No se ejecutó SQL ni se modificaron migraciones.
+Inventario del SQL **local**, no introspección del proyecto desplegado. Las verificaciones remotas se limitan a [TESTING.md](../validacion/TESTING.md). Las migraciones `202612080001_intelligent_routing_zones.sql`, `202612080002_google_maps_incident_coordinates.sql` y `202612080003_self_profile_edit.sql` añaden zonas, coordenadas aproximadas, indicadores territoriales y la RPC de edición del perfil propio; todavía requieren aplicación en el proyecto Supabase destino.
 
 ## Fuentes e instalación histórica
 
 `../supabase_reclamos_implementation/sql-originales/` contiene scripts 01–14 de instalación, 15 de datos demo opcionales y 99 de reinicio destructivo. Son idénticos a `../supabase_reclamos/`. No repetirlos en una base existente. El script 15 no se ejecutó ni se usó para mostrar resultados ficticios.
 
-Solo hay una migración local en `supabase/migrations`: `20261104_edge_hardening_sms_off.sql`. Revoca cuatro RPC ciudadanas a PUBLIC/anon/authenticated, las concede a service_role, apaga SMS, cancela SMS pendientes y reemplaza la toma de cola por correos con límite 1–50 y lease de 5 minutos. Su aplicación remota no se comprobó. Los scripts originales no constituyen un historial completo de migraciones verificadas.
+El repositorio contiene migraciones locales en `supabase/migrations`. `20261104_edge_hardening_sms_off.sql` revoca cuatro RPC ciudadanas a PUBLIC/anon/authenticated, las concede a service_role, apaga SMS, cancela SMS pendientes y reemplaza la toma de cola por correos con límite 1–50 y lease de 5 minutos. `202612080001_intelligent_routing_zones.sql` añade el catálogo de zonas y la RPC de indicadores territoriales. `202612080002_google_maps_incident_coordinates.sql` añade latitud/longitud aproximadas y el RPC de puntos agregados del mapa; los puntos se redondean a 3 decimales al almacenarse y se agrupan a 2 decimales para el tablero. `202612080003_self_profile_edit.sql` añade la RPC para editar nombres y apellidos propios. La aplicación remota de esas migraciones no se comprobó. Los scripts originales no constituyen un historial completo de migraciones verificadas.
 
 `supabase/sql/17_programar_notificaciones.sql` es un script separado: Vault + pg_net + cron cada 3 min. No es una migración automática. Conserva placeholders y no prueba que exista un job activo.
+
+## Datos ficticios para el mapa
+
+`supabase/seed/datos_prueba_mapa_pillco_marca.sql` crea 12 reclamos claramente marcados como `[PRUEBA MAPA]` en Cayhuayna, Potracancha, Yanag y Andabamba, usando la RPC normal de registro. Aplica primero las migraciones 001 y 002. Los ciudadanos y hechos son ficticios; no incluye correos ni teléfonos. El script omite los registros idénticos si se vuelve a ejecutar. Los reclamos de prueba aparecerán en los indicadores como cualquier otro reclamo hasta que se retiren manualmente.
 
 ## Inventario de tablas
 

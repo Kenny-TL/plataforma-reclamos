@@ -1,6 +1,8 @@
 # Informe de cierre de fases
 
-## Estado
+> **Archivo hist?rico, no usar como evidencia del estado actual.** Su afirmaci?n de despliegue completo contradice el estado registrado en README y DEPLOYMENT. El despliegue vigente debe confirmarse desde Vercel y Supabase.
+
+## Estado hist?rico (no verificado actualmente)
 
 La implementación integral de la plataforma quedó completada en el repositorio y en el proyecto Supabase configurado para este entorno.
 
@@ -14,7 +16,7 @@ La implementación integral de la plataforma quedó completada en el repositorio
 
 El correo automático queda pendiente por decisión del usuario. Las funciones de notificación están preparadas para Resend e idempotencia, pero no se configuraron `RESEND_API_KEY`, `RESEND_FROM_EMAIL` ni un dominio remitente. No se activó ningún scheduler.
 
-La primera cuenta administrativa fue invitada para Kenny Tucto Luna (`2022210277@udh.edu.pe`) sin almacenar ni transmitir una contraseña.
+Se registr? una invitaci?n administrativa inicial. Se omiten identificadores personales; este dato no acredita el estado actual de la cuenta.
 
 ## Evidencias
 

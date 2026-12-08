@@ -16,9 +16,13 @@ serve(async (req) => {
 
     // Las operaciones ciudadanas validan sus datos y reglas de negocio en Edge/RPC.
     if (accion === "catalogos") {
-      const { data, error } = await supabase.rpc("rpc_catalogos_portal");
+      const [{ data, error }, { data: zonas, error: zonasError }] = await Promise.all([
+        supabase.rpc("rpc_catalogos_portal"),
+        supabase.from("zonas_reclamo").select("id,nombre").eq("activa", true).order("nombre").limit(500),
+      ]);
       if (error) throw error;
-      return json({ ok: true, data });
+      if (zonasError) throw zonasError;
+      return json({ ok: true, data: { ...data, zonas: zonas ?? [] } });
     }
 
     if (!["registrar", "consultar", "subsanar"].includes(accion)) {
@@ -29,7 +33,23 @@ serve(async (req) => {
       if (!body.datos || typeof body.datos !== "object") {
         return json({ error: "Faltan los datos del reclamo" }, 400);
       }
-      result = await supabase.rpc("rpc_registrar_reclamo", { p_datos: body.datos });
+      const rawZoneId = body.datos.reclamo?.zona_id;
+      const zoneId = Number.isInteger(rawZoneId) && rawZoneId > 0 ? rawZoneId : null;
+      if (rawZoneId !== null && rawZoneId !== undefined && zoneId === null) {
+        return json({ error: "La zona seleccionada no es válida." }, 400);
+      }
+      const rawLatitude = body.datos.reclamo?.latitud;
+      const rawLongitude = body.datos.reclamo?.longitud;
+      const hasLocation = (rawLatitude !== null && rawLatitude !== undefined) || (rawLongitude !== null && rawLongitude !== undefined);
+      if (hasLocation && (!Number.isFinite(rawLatitude) || !Number.isFinite(rawLongitude) || rawLatitude < -90 || rawLatitude > 90 || rawLongitude < -180 || rawLongitude > 180)) {
+        return json({ error: "La ubicación seleccionada no es válida." }, 400);
+      }
+      result = await supabase.rpc("rpc_registrar_reclamo_con_ubicacion", {
+        p_datos: body.datos,
+        p_zona_id: zoneId,
+        p_latitud: hasLocation ? rawLatitude : null,
+        p_longitud: hasLocation ? rawLongitude : null,
+      });
     } else if (accion === "consultar") {
       const dni = String(body.dni ?? "");
       const codigo = String(body.codigo ?? "");

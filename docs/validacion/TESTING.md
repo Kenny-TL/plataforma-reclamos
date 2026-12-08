@@ -45,7 +45,7 @@ Lint/tipos/build correctos no acreditan persistencia ni seguridad RLS. Rechazar 
 | Anexos | PDF/JPEG/PNG exactos y URL firmada vigente | Tamaño 0/excesivo, extensión/MIME/firma discordantes, UUID ajeno, origen respuesta en carga ciudadana, expiración, concurrencia |
 | Seguimiento | DNI+código del titular, historial/observación/respuesta pública | Código ajeno/erróneo, límite de intentos, notas internas no expuestas |
 | Auth | Credencial autorizada, logout local, renovar/expirar sesión | Sin perfil, inactivo, área ausente/ajena, revocación durante sesión, acceso directo a rutas/datos |
-| Personal | Invitación aceptada y perfil inicialmente inactivo | JWT no admin, payload rol/área/activo, autoedición, último administrador, duplicado de correo |
+| Personal | Invitación recibida, perfil con rol/área correctos y acceso tras aceptar el correo | JWT no admin, rol inválido, área ausente/inactiva, edición propia de permisos, RPC de perfil, último administrador, correo duplicado |
 | Bandeja | Filtros/orden/paginación y detalle del ámbito | Responsable lee otra área, administrador lee expedientes, exposición de reclamante |
 | Operaciones | Derivar, reasignar y mantener historial/plazo | Área inactiva, transición inválida, falta motivo, solicitud duplicada |
 | Respuesta | Borrador→aprobación→notificación→cierre | Redacción ajena, adjuntar después de aprobación, confirmar objeto incorrecto, cerrar sin notificar |

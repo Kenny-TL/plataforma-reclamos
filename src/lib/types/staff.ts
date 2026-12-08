@@ -6,7 +6,7 @@ export type Profile = { id: string; email: string; nombres: string; apellidos: s
 export type StaffCatalogs = { areas: Area[]; categorias: Category[]; estados: State[] };
 export type ClaimRow = { id: string; codigo: string; fecha_registro: string; dni_enmascarado: string; reclamante: string; asunto: string; categoria_id: number; categoria: string; area_id: number; area: string; estado_codigo: string; estado: string; fecha_vencimiento: string; dias_restantes: number | null; estado_plazo: string };
 export type ClaimFilters = { query: string; field: "codigo" | "asunto"; estado: string; area: string; categoria: string; desde: string; hasta: string; plazo: string; pendingOnly: boolean; sort: "fecha_registro" | "fecha_vencimiento" | "codigo"; ascending: boolean };
-export const INITIAL_FILTERS: ClaimFilters = { query: "", field: "codigo", estado: "", area: "", categoria: "", desde: "", hasta: "", plazo: "", pendingOnly: false, sort: "fecha_registro", ascending: false };
+export const INITIAL_FILTERS: ClaimFilters = { query: "", field: "codigo", estado: "", area: "", categoria: "", desde: "", hasta: "", plazo: "", pendingOnly: false, sort: "fecha_vencimiento", ascending: true };
 export type Page<T> = { rows: T[]; total: number };
 export type ClaimAction = { accion: string; etiqueta: string; ayuda: string; requiere_motivo: boolean };
 export type Timeline = { evento: string; publico: boolean; actor: string; usuario: string | null; motivo: string | null; fecha: string };
@@ -26,7 +26,7 @@ export type ClaimDetail = {
   acciones: ClaimAction[];
 };
 export type Distribution = { total: number; [key: string]: string | number };
-export type Indicators = { kpis: { total: number; nuevos: number; en_atencion: number; observados: number; proximos_a_vencer: number; vencidos: number; respondidos: number; cerrados: number; tiempo_promedio_dias: number | null; pct_dentro_plazo: number | null }; por_categoria: Distribution[]; por_estado: Distribution[]; por_area: Distribution[]; evolucion: Distribution[]; tiempos_por_area?: Array<{ area: string; promedio: number | null; respondidos: number }> };
+export type Indicators = { kpis: { total: number; nuevos: number; en_atencion: number; observados: number; proximos_a_vencer: number; vencidos: number; respondidos: number; cerrados: number; pendientes_sin_respuesta?: number; tiempo_promedio_dias: number | null; dias_transcurridos_promedio_pendientes?: number | null; pct_dentro_plazo: number | null }; por_categoria: Distribution[]; por_estado: Distribution[]; por_area: Distribution[]; evolucion: Distribution[]; por_zona?: Array<{ zona: string; total: number }>; puntos_mapa?: Array<{ lat: number; lng: number; weight: number }>; reclamos_con_ubicacion?: number; reclamos_sin_ubicacion?: number; tiempos_por_area?: Array<{ area: string; promedio: number | null; respondidos: number }> };
 export type ReportFilters = { desde: string; hasta: string; area: string; categoria: string };
 export type ExportRow = { codigo: string; fecha_registro: string; categoria: string; subcategoria: string | null; area: string; estado: string; fecha_vencimiento: string; dias_restantes: number | null; fecha_respuesta: string | null; fecha_cierre: string | null };
 export type NotificationRow = { id: string; reclamo_id: string | null; tipo: string; canal: string; estado: string; intentos: number; ultimo_error: string | null; programada_at: string; enviada_at: string | null; created_at: string; provider_id: string | null };

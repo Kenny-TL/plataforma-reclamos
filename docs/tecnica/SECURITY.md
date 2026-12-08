@@ -1,6 +1,6 @@
 # Seguridad
 
-Auditoría estática del código local con verificaciones remotas limitadas. No certifica seguridad de producción. Hallazgos y prioridades en [AUDIT_PHASE_0.md](AUDIT_PHASE_0.md).
+Auditoría estática del código local con verificaciones remotas limitadas. No certifica seguridad de producción. Hallazgos y prioridades en [AUDIT_PHASE_0.md](../historico/AUDIT_PHASE_0.md).
 
 ## Controles existentes
 
@@ -10,10 +10,11 @@ Auditoría estática del código local con verificaciones remotas limitadas. No 
 | Ciudadano | Sin CAPTCHA; DNI+código, reglas de negocio y validación de archivos en Edge/RPC |
 | Consulta | DNI+código y límites HMAC por DNI/IP; vista pública excluye motivos/notas internas |
 | Sesión | Supabase Auth; cookies SSR; Proxy más `getUser` y comprobación de perfil en servidor |
-| Personal | Perfil activo, cuatro roles; área en RLS y RPC; sin signup frontend |
+| Personal | Perfil activo, cuatro roles; el área limita al responsable; no hay signup público |
 | Expediente | Escritura por procedimientos; transiciones y condiciones de cierre; historial inmutable |
 | Archivos | Bucket privado según SQL; tamaño/MIME/extensión/firma en Edge ciudadana; URL firmada 300 s |
-| Invitación | JWT comprobado con Auth y administrador activo; sin aceptar rol/activo en body |
+| Invitación | JWT comprobado con Auth y administrador activo; rol en lista permitida, área activa obligatoria para responsable; nunca se admite `activo` del navegador |
+| Perfil propio | RPC autenticada actualiza solo nombres/apellidos; no concede UPDATE directo de `perfiles` |
 | Worker | Comparación de apikey de servicio; canal correo; escape HTML |
 | Secretos | `.env*` ignorado; claves de servicio y Resend solo runtime Edge según diseño |
 

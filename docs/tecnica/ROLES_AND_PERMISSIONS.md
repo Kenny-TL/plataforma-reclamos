@@ -6,6 +6,8 @@ Fuente: SQL locales 01, 05, 06, 10–13. Vigencia remota pendiente. No se crearo
 
 `public.app_rol` tiene cuatro valores: `mesa_partes`, `responsable_area`, `supervisor`, `administrador`. El ciudadano no tiene cuenta. `ciudadano` y `sistema` en transiciones son actores, no nuevos roles Auth. No existen tablas de roles/permisos granulares ni un rol adicional de personal de atención.
 
+El rol y el área no son duplicados: el rol decide qué acciones puede hacer el usuario; `perfiles.area_id` referencia el catálogo `areas` y determina el ámbito de trabajo del responsable. Para `responsable_area`, el área es obligatoria; los otros roles pueden operar sin una asignación de área.
+
 `privado.rol_actual()` y `area_actual()` solo consideran perfiles activos y usan `auth.uid()`. Las RPC comprueban rol/área/transición; RLS filtra lectura. Los permisos propuestos como `reclamos.ver_todos` no son códigos implementados y no deben usarse como si existieran.
 
 | Operación | Mesa de partes | Responsable de área | Supervisor | Administrador |
@@ -33,9 +35,9 @@ La exportación del administrador devuelve filas identificadas por código sin D
 
 ## Perfiles y acceso actual
 
-El trigger de Auth crea perfil `mesa_partes`, inactivo, sin área. La Edge `crear-personal` verifica JWT ante Auth y exige administrador activo. Solo admite email/nombres/apellidos; no asigna roles ni activa perfiles. Invitación usa SMTP de Supabase Auth, independiente del worker Resend.
+El trigger de Auth crea perfil inicial de forma inactiva. La Edge `crear-personal` verifica JWT ante Auth y exige administrador activo; el administrador asigna nombres, correo, rol y, si corresponde, área en un solo formulario. La función configura y habilita el perfil después de que Auth crea la invitación. El destinatario aún necesita aceptar el correo y establecer su contraseña. La entrega usa SMTP de Supabase Auth, independiente del worker Resend.
 
-La política `perfiles_admin_update` permite UPDATE al administrador y no concede UPDATE a otros roles. No existe RPC dedicada para ese cambio ni prohibición explícita de autoeditarse o desactivar al último administrador. No hay DELETE concedido sobre perfiles. `perfiles.id` referencia `auth.users` con cascade; no implementar borrado de personal histórico sin revisar todas sus referencias.
+Los cambios administrativos de rol/área/estado se realizan mediante `rpc_actualizar_personal` y conservan la protección contra auto-modificación de permisos. La migración local `202612080003_self_profile_edit.sql` añade `rpc_actualizar_mi_perfil`, limitada a nombres y apellidos propios; no concede UPDATE directo a `authenticated`. No hay DELETE concedido sobre perfiles. `perfiles.id` referencia `auth.users` con cascade; no implementar borrado de personal histórico sin revisar todas sus referencias.
 
 `responsable_area` activo requiere `area_id` por CHECK. El guard Next comprueba área existente; no consulta su bandera `activa`. Asignación del expediente es `reclamos.area_id`; `areas.responsable_id` no equivale a asignación individual por reclamo.
 

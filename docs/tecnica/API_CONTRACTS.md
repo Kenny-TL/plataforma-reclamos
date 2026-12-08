@@ -1,6 +1,6 @@
 # Contratos API existentes
 
-Contrato reconstruido del código local al 05/11/2026. No sustituye la comprobación de la versión desplegada. Las pruebas reales figuran en [TESTING.md](TESTING.md). No llamar al worker desde frontend.
+Contrato reconstruido del código local al 05/11/2026. No sustituye la comprobación de la versión desplegada. Las pruebas reales figuran en [TESTING.md](../validacion/TESTING.md). No llamar al worker desde frontend.
 
 ## Portal ciudadano
 
@@ -8,19 +8,19 @@ Contrato reconstruido del código local al 05/11/2026. No sustituye la comprobac
 
 | accion | Campos de body | Retorno |
 |---|---|---|
-| catalogos | Solo accion | `{ok:true,data:{areas,categorias,limites}}` |
-| registrar | datos | `{ok:true,data:{id,codigo,fecha_registro,estado,anexos}}` |
+| catalogos | Solo accion | `{ok:true,data:{areas,categorias,zonas,limites}}` |
+| registrar | datos | `{ok:true,data:{id,codigo,fecha_registro,estado,anexos}}`; acepta `reclamo.zona_id`, `latitud` y `longitud` opcionales |
 | consultar | dni, codigo | `{ok:true,data:VistaPublica}` o data con ok=false/error/mensaje |
 | subsanar | dni, codigo, texto, anexos opcional | `{ok:true,data:VistaPublica + anexos creados}` o data con ok=false/error/mensaje |
 
-Las acciones ciudadanas no exigen CAPTCHA. Las RPC validan DNI+código, identidad, transición y reglas del expediente; la carga de archivos también valida metadata, tamaño, MIME y firma. Esto deja los endpoints públicos sin protección contra automatización. El límite local del cuerpo de portal es 256 KiB comprobado mediante Content-Length; revisar H06.
+Las acciones ciudadanas no exigen CAPTCHA. Las RPC validan DNI+código, identidad, transición y reglas del expediente; la carga de archivos también valida metadata, tamaño, MIME y firma. Esto deja los endpoints públicos sin protección contra automatización. El límite local del cuerpo de portal es 256 KiB comprobado mediante Content-Length; revisar H06. El catálogo `zonas`, el registro con zona y las coordenadas dependen de las migraciones `202612080001_intelligent_routing_zones.sql` y `202612080002_google_maps_incident_coordinates.sql`, además de la Edge Function actualizada.
 
 ### Payload datos del registro
 
 | Objeto | Obligatorios según RPC | Opcionales |
 |---|---|---|
 | ciudadano | nombres, apellido_paterno, apellido_materno, numero_documento, domicilio, distrito, provincia | referencia, celular, correo |
-| reclamo | asunto, categoria_id, lugar, descripcion, solucion | subcategoria, fecha_hechos, area_orientativa_id |
+| reclamo | asunto, categoria_id, lugar, descripcion, solucion | fecha_hechos, area_orientativa_id, zona_id, latitud, longitud |
 | Raíz datos | ciudadano, reclamo, acepta_declaracion=true | anexos, array vacío por defecto |
 
 DNI de 8 dígitos. Celular, cuando existe, 9 dígitos empezando en 9. Correo opcional con formato válido. Descripción según límites de catálogo (actualmente 30–2000); CHECK de tabla también fija 30–2000. Categoría activa; fecha no futura según Lima. Subcategoría es texto, no FK. Una declaración aceptada establece las dos aceptaciones persistidas: veracidad y tratamiento.
@@ -58,11 +58,13 @@ Errores: 400 datos/formato/tamaño/firma; 403 identidad/autorización; 404 metad
 
 ## Personal
 
-Auth navegador: `signInWithPassword({email,password})`, después lectura de perfil propio. Logout: `signOut({scope:'local'})`; no cierra otras sesiones. Guard servidor: `auth.getUser()` + consulta de perfil. No existe registro público frontend ni recuperación/callback implementados.
+Auth navegador: `signInWithPassword({email,password})`, invitación/recuperación por enlaces Auth y establecimiento de contraseña en `/auth/establecer-clave`. Logout: `signOut({scope:'local'})`; no cierra otras sesiones. Guard servidor: `auth.getUser()` + consulta de perfil. No existe registro público.
 
-POST `crear-personal`: `verify_jwt=true`, JWT de usuario y comprobación explícita `getUser(jwt)` + administrador activo. Body `{email,nombres,apellidos}`. Usa `inviteUserByEmail` y metadata de nombres; perfil nace mesa_partes/inactivo/sin área por trigger.
+POST `crear-personal`: `verify_jwt=true`, JWT de usuario y comprobación explícita `getUser(jwt)` + administrador activo. Body `{email,nombres,apellidos,rol,area_id?}`. Usa `inviteUserByEmail`; configura de inmediato rol, área responsable (solo si aplica) y perfil habilitado. El destinatario debe aceptar la invitación y establecer contraseña antes de iniciar sesión.
 
-201: `{ok,mensaje,user_id,email,perfil_inicial:{rol,activo,area_id}}`. 401 sin sesión; 403 no administrador activo; 400 body/invitación inválida; 500 excepción. No admite asignar rol/área/activo. La aceptación de invitación y SMTP son dependencias pendientes.
+201: `{ok,mensaje,user_id,email,perfil:{rol,activo,area_id}}`. 401 sin sesión; 403 no administrador activo; 400 body/invitación inválida; 500 excepción. Si se envía la invitación pero falla la asignación, devuelve `profile_assignment_failed`; la cuenta permanece con el perfil inicial inactivo. La entrega del correo depende del SMTP de Supabase Auth.
+
+`rpc_actualizar_mi_perfil(p_nombres,p_apellidos)` permite a cada perfil activo editar únicamente sus nombres y apellidos. El correo, el rol, el área y el estado no se aceptan como parámetros. Requiere la migración `202612080003_self_profile_edit.sql`.
 
 ## Panel: vistas y RPC
 
@@ -91,6 +93,10 @@ Solo sesión authenticated y comprobaciones backend. Fuente SQL 09–12. La impl
 Anexo municipal: registrar metadata → upload Storage con sesión del responsable → confirmar. No usar la Edge ciudadana para esa carga. Revisar H02 antes de exponer el flujo.
 
 `rpc_indicadores` no admite categoría ni devuelve tiempo por área; no presentar esos filtros/métricas como existentes. `rpc_exportar_reclamos` no genera CSV/XLSX/PDF: retorna tabla. Fórmulas y estados en [DATABASE.md](DATABASE.md).
+
+`rpc_indicadores_territoriales(p_desde,p_hasta,p_area_id,p_categoria_id)` complementa los indicadores existentes con reclamos sin respuesta, antigüedad promedio en días calendario de esos pendientes y conteos agregados por zona. Solo supervisor/administrador. No devuelve identificadores de expedientes ni datos personales. Requiere aplicar la migración `202612080001_intelligent_routing_zones.sql`.
+
+`rpc_puntos_mapa_reclamos(p_desde,p_hasta,p_area_id,p_categoria_id)` devuelve celdas agregadas y redondeadas a 2 decimales (alrededor de 1 km), más los totales con/sin ubicación. Solo supervisor/administrador. Las coordenadas se redondean a 3 decimales al guardarse; el mapa no recibe datos de identificación. Depende de `202612080002_google_maps_incident_coordinates.sql`.
 
 ## Worker interno
 

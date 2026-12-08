@@ -1,6 +1,6 @@
 export type CatalogItem = { id: number; nombre: string };
 export type CatalogLimits = { max_anexos: number; max_anexo_bytes: number; formatos: string[]; descripcion_min: number; descripcion_max: number; plazo_dias_habiles: number };
-export type CatalogData = { areas: CatalogItem[]; categorias: CatalogItem[]; limites: CatalogLimits };
+export type CatalogData = { areas: CatalogItem[]; categorias: CatalogItem[]; zonas?: CatalogItem[]; limites: CatalogLimits };
 export type RegisteredAttachment = { id: string; nombre_archivo: string; storage_path: string };
 export type Registration = { id: string; codigo: string; fecha_registro: string; estado: string; anexos: RegisteredAttachment[] };
 export type TrackingResult = {

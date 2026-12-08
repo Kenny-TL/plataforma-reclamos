@@ -33,11 +33,21 @@ serve(async (req) => {
     }
     const nombres = String(body.nombres ?? "").trim();
     const apellidos = String(body.apellidos ?? "").trim();
-    if (!/^\S+@\S+\.\S+$/.test(email) || !nombres || !apellidos) {
-      return json({ error: "Correo, nombres y apellidos son obligatorios" }, 400);
+    const rol = String(body.rol ?? "");
+    const allowedRoles = ["mesa_partes", "responsable_area", "supervisor", "administrador"];
+    if (!/^\S+@\S+\.\S+$/.test(email) || !nombres || !apellidos || nombres.length > 150 || apellidos.length > 150 || !allowedRoles.includes(rol)) {
+      return json({ error: "Completa nombres, apellidos, correo y un rol válido." }, 400);
     }
-    // El trigger on_auth_user_created crea el perfil inactivo, rol mesa_partes y sin área.
-    // Nunca se acepta rol/área desde el navegador en este endpoint.
+    let areaId: number | null = null;
+    if (rol === "responsable_area") {
+      const rawAreaId = body.area_id;
+      if (!Number.isSafeInteger(rawAreaId) || rawAreaId < 1) return json({ error: "Selecciona el área responsable." }, 400);
+      areaId = rawAreaId;
+      const { data: area, error: areaError } = await admin.from("areas").select("id").eq("id", areaId).eq("activa", true).maybeSingle();
+      if (areaError || !area) return json({ error: "El área seleccionada no existe o está inactiva." }, 400);
+    }
+    // Solo un administrador autenticado puede elegir el rol. El perfil se crea
+    // por el trigger de Auth y se configura enseguida mediante service_role.
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { nombres, apellidos },
       redirectTo,
@@ -56,13 +66,21 @@ serve(async (req) => {
       }
       return json({ error: message }, 400);
     }
-    if (data.user?.id) await admin.from("auditoria").insert({ tabla: "perfiles", registro_id: data.user.id, operacion: "INVITE", accion: "invitar_personal", usuario_id: authData.user.id, rol: "administrador" });
+    if (!data.user?.id) return json({ error: "Supabase no devolvió la cuenta invitada." }, 502);
+    const { data: configured, error: configError } = await admin.from("perfiles")
+      .update({ nombres, apellidos, rol, area_id: areaId, activo: true })
+      .eq("id", data.user.id).select("id").maybeSingle();
+    if (configError || !configured) {
+      console.error("crear-personal: profile assignment failed", configError?.code ?? "profile_not_found");
+      return json({ error: "La invitación se envió, pero no se pudo terminar la asignación. Busca la cuenta en Personal municipal y completa su perfil.", user_id: data.user.id, code: "profile_assignment_failed" }, 500);
+    }
+    await admin.from("auditoria").insert({ tabla: "perfiles", registro_id: data.user.id, operacion: "INVITE", accion: "invitar_personal_" + rol, usuario_id: authData.user.id, rol: "administrador" });
     return json({
       ok: true,
-      mensaje: "Invitación enviada. El perfil nace inactivo; el administrador debe asignar rol/área y activarlo.",
+      mensaje: "Invitación enviada con rol y acceso configurados.",
       user_id: data.user?.id,
       email: data.user?.email,
-      perfil_inicial: { rol: "mesa_partes", activo: false, area_id: null },
+      perfil: { rol, activo: true, area_id: areaId },
     }, 201);
   } catch (error) {
     console.error("crear-personal:", error instanceof Error ? error.name : "Error");
