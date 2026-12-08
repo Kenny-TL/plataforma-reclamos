@@ -7,10 +7,8 @@ import { loadCatalog as fetchCatalog, registerClaim, uploadCitizenFile } from "@
 import { errorMessage } from "@/lib/errors";
 import { limaDate } from "@/lib/dates";
 import { validateFiles } from "@/lib/validation/files";
-import { useTurnstile } from "@/hooks/use-turnstile";
 import { AttachmentRecovery } from "@/components/attachment-recovery";
 
-const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 export function ClaimForm() {
   const [catalog, setCatalog] = useState<CatalogData | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -24,7 +22,6 @@ export function ClaimForm() {
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [citizenDni, setCitizenDni] = useState("");
   const [uploadedIds, setUploadedIds] = useState<string[]>([]);
-  const { containerRef: turnstileContainer, ready: turnstileReady, available: turnstileToken, error: turnstileError, requestToken: requestTurnstileToken, reset } = useTurnstile(!registration);
   const submitLock = useRef(false);
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true); setCatalogError("");
@@ -94,8 +91,7 @@ export function ClaimForm() {
     setCitizenDni(payload.ciudadano.numero_documento);
     setSubmitting(true);
     try {
-      const token = await requestTurnstileToken();
-      const created = await registerClaim(payload, token);
+      const created = await registerClaim(payload);
       if (selectedFiles.length > 0) {
         if (!Array.isArray(created.anexos) || created.anexos.length !== selectedFiles.length) {
           setUploadErrors(["El reclamo se registró, pero la respuesta no incluyó la metadata esperada de todos los anexos."]);
@@ -106,8 +102,7 @@ export function ClaimForm() {
           const file = selectedFiles[index];
           const attachment = created.anexos[index];
           try {
-            const uploadToken = await requestTurnstileToken();
-            await uploadCitizenFile(payload.ciudadano.numero_documento, created.codigo, attachment.id, file, uploadToken);
+            await uploadCitizenFile(payload.ciudadano.numero_documento, created.codigo, attachment.id, file);
             setUploadedIds((previous) => [...previous, attachment.id]);
             setUploadedFiles((previous) => [...previous, file.name]);
           } catch (error) {
@@ -122,7 +117,6 @@ export function ClaimForm() {
     } finally {
       submitLock.current = false;
       setSubmitting(false);
-      reset();
     }
   }
 
@@ -220,16 +214,8 @@ export function ClaimForm() {
             <input type="checkbox" name="acepta_declaracion" required className="mt-1 h-4 w-4 rounded border-slate-300 accent-blue-800" />
             <span>Declaro que la información proporcionada es verdadera y autorizo su tratamiento para la atención de este reclamo. *</span>
           </label>
-          <div className="mt-6">
-            {siteKey ? <>
-              <p className="mb-3 text-sm font-semibold text-slate-800">Verificación de seguridad *</p>
-              <div ref={turnstileContainer} className="min-h-[66px]" />
-              {!turnstileReady && !turnstileError && <p className="text-xs text-slate-500">Cargando verificación de Cloudflare…</p>}
-              {turnstileError && <><p role="alert" className="mt-2 text-sm text-red-700">{turnstileError}</p><button type="button" onClick={reset} className="btn-secondary mt-2">Reintentar verificación</button></>}
-            </> : <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">Falta configurar `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; no se puede enviar el formulario con seguridad.</p>}
-          </div>
           {submitError && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{submitError}</p>}
-          <button type="submit" disabled={!catalog || catalogLoading || submitting || !siteKey || !turnstileReady || !turnstileToken} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-800 px-5 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400 sm:w-auto">
+          <button type="submit" disabled={!catalog || catalogLoading || submitting} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-800 px-5 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400 sm:w-auto">
             {submitting ? <><LoaderCircle className="h-5 w-5 animate-spin" /> Enviando…</> : "Enviar reclamo"}
           </button>
         </section>

@@ -3,12 +3,10 @@ import { AuthLanding } from "@/components/auth-landing";
 import { ArrowDown, FileCheck2, KeyRound, Landmark, Search, ShieldCheck } from "lucide-react";
 import { ClaimForm } from "@/components/claim-form";
 import { ClaimTracking } from "@/components/claim-tracking";
-import { TurnstileLoader } from "@/components/turnstile-loader";
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-slate-50">
-      <TurnstileLoader />
       <AuthLanding />
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-4 sm:px-8">
@@ -38,7 +36,7 @@ export default function Home() {
           </div>
           <div className="mt-12 grid gap-4 text-sm text-blue-50 sm:grid-cols-3">
             <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-4"><FileCheck2 className="h-5 w-5 shrink-0" /><span>Registro digital de tu solicitud</span></div>
-            <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-4"><ShieldCheck className="h-5 w-5 shrink-0" /><span>Protección contra envíos automatizados</span></div>
+            <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-4"><ShieldCheck className="h-5 w-5 shrink-0" /><span>Validación de identidad con DNI y código</span></div>
             <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-4"><Landmark className="h-5 w-5 shrink-0" /><span>Atención por la municipalidad</span></div>
           </div>
         </div>

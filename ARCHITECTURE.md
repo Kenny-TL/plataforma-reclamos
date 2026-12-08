@@ -8,9 +8,7 @@ Estado observado al 05/11/2026. Backend descrito desde fuentes locales; evidenci
 flowchart TD
     C[Ciudadano] --> P[Next.js: portal público]
     P --> F[ClaimForm y ClaimTracking]
-    F --> T[Widget Turnstile]
-    T --> E[Edge portal-ciudadano y anexos]
-    E --> V[Siteverify: acción y hostname]
+    F --> E[Edge portal-ciudadano y anexos]
     E --> RPC[RPC ciudadanas: cliente de servicio]
     E --> S[Storage privado: anexos-reclamos]
     RPC --> DB[(PostgreSQL)]
@@ -27,7 +25,7 @@ flowchart TD
     W --> R[Resend: entrega no verificada]
 ```
 
-El portal usa cliente navegador compartido con auth. Sus operaciones ciudadanas pasan por Edge y allí se validan Turnstile/DNI+código mediante cliente de servicio independiente. No trasladar esa clave al servidor público de Next ni al navegador.
+El portal usa cliente navegador compartido con auth. Sus operaciones ciudadanas pasan por Edge y allí se validan DNI+código, reglas de negocio y archivos mediante cliente de servicio independiente. No trasladar esa clave al servidor público de Next ni al navegador.
 
 La sesión municipal usa `createBrowserClient`, `createServerClient`, cookies asíncronas y Proxy. `/admin` verifica usuario ante Auth, perfil activo, rol y existencia de área para responsable. Las guías de Next instaladas respaldan `src/proxy.ts` y `await cookies()`. La autorización de datos/acciones debe repetirse en RLS/RPC y capa de acceso servidor.
 
@@ -38,7 +36,7 @@ Gestion de Reclamos/
 ├─ plataforma-reclamos/             ← este repositorio
 │  ├─ src/app/{page,layout,globals}
 │  ├─ src/app/{login,admin}/page.tsx
-│  ├─ src/components/{claim-*,turnstile-loader,staff-*}
+│  ├─ src/components/{claim-*,staff-*}
 │  ├─ src/components/ui/
 │  ├─ src/lib/auth/{roles,staff}.ts
 │  ├─ src/lib/supabase/{client,server,proxy}.ts
@@ -54,7 +52,7 @@ No hay Route Handlers Next propios, Server Actions de negocio, recuperación/cal
 
 ## Organización propuesta, sin implementar
 
-Extraer gradualmente `lib/services`, `lib/types`, `lib/validation` y helpers de fecha/errores, conservando payloads. Centralizar Turnstile con timeout, renovación y limpieza. Mantener clientes navegador/servidor separados.
+Extraer gradualmente `lib/services`, `lib/types`, `lib/validation` y helpers de fecha/errores, conservando payloads. Mantener clientes navegador/servidor separados.
 
 Toda nueva ruta privada debe comprobar sesión/perfil en servidor antes de consultar datos. Después de confirmar esquema, incorporar layouts y módulos de personal, bandeja, detalle, reportes y configuración. El matcher no reemplaza el guard de cada recurso.
 

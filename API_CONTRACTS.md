@@ -9,11 +9,11 @@ Contrato reconstruido del código local al 05/11/2026. No sustituye la comprobac
 | accion | Campos de body | Retorno |
 |---|---|---|
 | catalogos | Solo accion | `{ok:true,data:{areas,categorias,limites}}` |
-| registrar | datos, turnstile_token | `{ok:true,data:{id,codigo,fecha_registro,estado,anexos}}` |
-| consultar | dni, codigo, turnstile_token | `{ok:true,data:VistaPublica}` o data con ok=false/error/mensaje |
-| subsanar | dni, codigo, texto, anexos opcional, turnstile_token | `{ok:true,data:VistaPublica + anexos creados}` o data con ok=false/error/mensaje |
+| registrar | datos | `{ok:true,data:{id,codigo,fecha_registro,estado,anexos}}` |
+| consultar | dni, codigo | `{ok:true,data:VistaPublica}` o data con ok=false/error/mensaje |
+| subsanar | dni, codigo, texto, anexos opcional | `{ok:true,data:VistaPublica + anexos creados}` o data con ok=false/error/mensaje |
 
-`catalogos` no exige CAPTCHA; las otras tres acciones sí. Token con action `portal-ciudadano` y hostname de allowlist. Cada petición requiere token nuevo, también las cargas/descargas. El límite local del cuerpo de portal es 256 KiB comprobado mediante Content-Length; revisar H06.
+Las acciones ciudadanas no exigen CAPTCHA. Las RPC validan DNI+código, identidad, transición y reglas del expediente; la carga de archivos también valida metadata, tamaño, MIME y firma. Esto deja los endpoints públicos sin protección contra automatización. El límite local del cuerpo de portal es 256 KiB comprobado mediante Content-Length; revisar H06.
 
 ### Payload datos del registro
 
@@ -39,7 +39,7 @@ Subsanar exige observación pendiente, estado permitido, texto no vacío y plazo
 
 ### Errores
 
-405 método; 413 Content-Length excesivo; 400 acción/datos/RPC inválidos; 403 CAPTCHA; 500 excepción. Error Edge puede ser `{error,details}`; details SQL puede contener JSON de errores por campo. En consulta/subsanación también existe fallo de negocio dentro de HTTP 200 con `data.ok=false`: comprobar ambos niveles. La UI de consulta no debe asumir que todo HTTP 200 implica reclamo encontrado.
+405 método; 413 Content-Length excesivo; 400 acción/datos/RPC inválidos; 403 identidad/autorización; 500 excepción. Error Edge puede ser `{error,details}`; details SQL puede contener JSON de errores por campo. En consulta/subsanación también existe fallo de negocio dentro de HTTP 200 con `data.ok=false`: comprobar ambos niveles. La UI de consulta no debe asumir que todo HTTP 200 implica reclamo encontrado.
 
 ## Anexos
 
@@ -47,14 +47,14 @@ POST `anexos`, `verify_jwt=false`. Solo ciudadano; cargas municipales de respues
 
 | Acción | Entrada | Salida |
 |---|---|---|
-| subir | multipart: accion, dni, codigo, anexo_id, turnstile_token, archivo File | `{ok:true,anexo_id,storage_path}` |
-| descargar-respuesta | JSON: accion, dni, codigo, anexo_id, turnstile_token | `{ok:true,url,expires_in:300,nombre_archivo}` |
+| subir | multipart: accion, dni, codigo, anexo_id, archivo File | `{ok:true,anexo_id,storage_path}` |
+| descargar-respuesta | JSON: accion, dni, codigo, anexo_id | `{ok:true,url,expires_in:300,nombre_archivo}` |
 
 Subida: RPC consulta valida DNI+código; busca metadata del reclamo no cargada; compara tamaño/MIME y prefijo/extensión; valida firma PDF/JPEG/PNG; upload `upsert:false`; marca cargado. Si falla UPDATE intenta retirar binario. Código se consulta literalmente después de autenticación: normalizar consistentemente al agregar nuevas interfaces.
 
 La función local permite 1 byte–5 MiB, PDF/JPEG/PNG. Selecciona origen sin restringirlo: H03. La respuesta de subida contiene ruta privada, pero no es URL pública. Descarga obtiene ruta exclusivamente mediante `rpc_ruta_anexo_respuesta` y firma por 300 s. No aceptar rutas arbitrarias desde UI.
 
-Errores: 400 datos/formato/tamaño/firma; 403 CAPTCHA/identidad; 404 metadata/documento; 409 ya cargado; 500 Storage/excepción. No se probaron cargas positivas ni firmas reales en Fase 0.
+Errores: 400 datos/formato/tamaño/firma; 403 identidad/autorización; 404 metadata/documento; 409 ya cargado; 500 Storage/excepción. No se probaron cargas positivas ni firmas reales en Fase 0.
 
 ## Personal
 

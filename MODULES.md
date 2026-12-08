@@ -6,7 +6,7 @@ Inventario al 05/11/2026. Backend local no equivale a ejecución certificada. Ev
 |---|---|---|---|
 | Registro | Formulario y confirmación | Edge portal y RPC registro | Persistencia real y manejo de fallos parciales |
 | Anexos ciudadanos | Selección/validación/subida secuencial | Edge anexos y Storage | Reintentos sin duplicar reclamo; H02/H03 |
-| Seguimiento | Historial, área, observación, respuesta y descarga | RPC consulta y ruta segura | CAPTCHA válido, descarga y expiración reales |
+| Seguimiento | Historial, área, observación, respuesta y descarga | RPC consulta y ruta segura | Consulta DNI+código, descarga y expiración reales |
 | Subsanación | Solo muestra observación | Edge subsanar y RPC | Crear formulario; confirmar límite acumulado |
 | Auth | Login/logout, Proxy y guard | Auth y perfiles | Sesión real, inactivos, expiración, invitación/recuperación |
 | Usuarios | Sin gestión | crear-personal y update perfiles por RLS | Listado/edición/activación; SMTP y autoedición |

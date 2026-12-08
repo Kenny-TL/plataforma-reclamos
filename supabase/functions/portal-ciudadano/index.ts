@@ -1,6 +1,5 @@
 import { adminClient } from "../_shared/supabase.ts";
 import { corsHeaders, json, serve } from "../_shared/http.ts";
-import { verifyTurnstile } from "../_shared/turnstile.ts";
 
 const MAX_BODY = 256 * 1024;
 
@@ -15,8 +14,7 @@ serve(async (req) => {
     const accion = body?.accion;
     const supabase = adminClient(req);
 
-    // Los catálogos son información pública; las operaciones con datos personales
-    // y toda escritura requieren una verificación Turnstile reciente.
+    // Las operaciones ciudadanas validan sus datos y reglas de negocio en Edge/RPC.
     if (accion === "catalogos") {
       const { data, error } = await supabase.rpc("rpc_catalogos_portal");
       if (error) throw error;
@@ -26,10 +24,6 @@ serve(async (req) => {
     if (!["registrar", "consultar", "subsanar"].includes(accion)) {
       return json({ error: "Acción no válida" }, 400);
     }
-    if (!await verifyTurnstile(req, body.turnstile_token)) {
-      return json({ error: "Verificación CAPTCHA inválida o vencida. Vuelve a intentarlo." }, 403);
-    }
-
     let result;
     if (accion === "registrar") {
       if (!body.datos || typeof body.datos !== "object") {

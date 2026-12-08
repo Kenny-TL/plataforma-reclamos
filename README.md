@@ -31,7 +31,6 @@ Configurar en `.env.local` los nombres siguientes con valores públicos del proy
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 ```
 
 El nombre `ANON_KEY` contiene actualmente una clave publishable; nunca colocar una clave de servicio. Rutas actuales: `/`, `/login`, `/admin`. Fechas institucionales: DD/MM/AAAA y America/Lima. El límite de fecha del formulario usa UTC: desviación documentada, aún sin corregir.

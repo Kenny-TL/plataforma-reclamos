@@ -6,11 +6,9 @@ import type { TrackingResult } from "@/lib/types/portal";
 import { trackClaim, responseDownload } from "@/lib/services/portal";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/dates";
-import { useTurnstile } from "@/hooks/use-turnstile";
 import { ClaimCorrection } from "@/components/claim-correction";
 
 type SignedDownload = { url: string; expiresAt: number };
-const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const controlClass = "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-700 focus:ring-4 focus:ring-blue-100";
 
 export function ClaimTracking() {
@@ -22,8 +20,6 @@ export function ClaimTracking() {
   const [downloadBusy, setDownloadBusy] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState("");
   const [signedDownloads, setSignedDownloads] = useState<Record<string, SignedDownload>>({});
-  const { containerRef, ready: turnstileReady, available: tokenAvailable, error: turnstileError, requestToken, reset } = useTurnstile();
-
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loading) return;
@@ -40,13 +36,12 @@ export function ClaimTracking() {
     setDownloadError("");
     setSignedDownloads({});
     try {
-      const turnstileToken = await requestToken();
-      const data = await trackClaim(normalizedDni, normalizedCode, turnstileToken);
+      const data = await trackClaim(normalizedDni, normalizedCode);
       setResult(data); setIdentityDni(normalizedDni); setDni("");
     } catch (error) {
       setQueryError(errorMessage(error));
     } finally {
-      setLoading(false); reset();
+      setLoading(false);
     }
   }
 
@@ -60,13 +55,12 @@ export function ClaimTracking() {
       return next;
     });
     try {
-      const turnstileToken = await requestToken();
-      const link = await responseDownload(identityDni, result.codigo, anexoId, turnstileToken);
+      const link = await responseDownload(identityDni, result.codigo, anexoId);
       setSignedDownloads((previous) => ({ ...previous, [anexoId]: link }));
     } catch {
       setDownloadError("No se pudo completar la verificación para descargar el documento.");
     } finally {
-      setDownloadBusy(null); reset();
+      setDownloadBusy(null);
     }
   }
 
@@ -83,16 +77,8 @@ export function ClaimTracking() {
           <div><label htmlFor="tracking-code" className="mb-2 block text-sm font-semibold text-slate-800">Código del reclamo *</label><input id="tracking-code" name="codigo" required value={codigo} onChange={(event) => setCodigo(event.target.value)} autoComplete="off" className={controlClass} placeholder="REC-AAAA-NNNNNN" /></div>
           <div><label htmlFor="tracking-dni" className="mb-2 block text-sm font-semibold text-slate-800">DNI *</label><input id="tracking-dni" name="dni" required value={dni} onChange={(event) => setDni(event.target.value)} inputMode="numeric" pattern="[0-9]{8}" minLength={8} maxLength={8} autoComplete="off" className={controlClass} placeholder="8 dígitos" /></div>
         </div>
-        <div className="mt-6">
-          {siteKey ? <>
-            <p className="mb-3 text-sm font-semibold text-slate-800">Verificación de seguridad *</p>
-            <div ref={containerRef} className="min-h-[66px]" />
-            {!turnstileReady && !turnstileError && <p className="text-xs text-slate-500">Cargando verificación…</p>}
-            {turnstileError && <><p role="alert" className="mt-2 text-sm text-red-700">{turnstileError}</p><button type="button" onClick={reset} className="btn-secondary mt-2">Reintentar verificación</button></>}
-          </> : <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">La verificación de seguridad no está configurada.</p>}
-        </div>
         {queryError && <p role="alert" className="mt-5 flex gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-800"><AlertCircle className="h-5 w-5 shrink-0" />{queryError}</p>}
-        <button type="submit" disabled={!siteKey || !turnstileReady || !tokenAvailable || loading} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-800 px-5 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400">
+        <button type="submit" disabled={loading} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-800 px-5 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:bg-slate-400">
           {loading ? <><LoaderCircle className="h-5 w-5 animate-spin" /> Consultando…</> : <><Search className="h-4 w-4" /> Consultar reclamo</>}
         </button>
         <p className="mt-4 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4" />El DNI y el código se usan para validar la consulta y no se guardan de forma persistente en el navegador.</p>

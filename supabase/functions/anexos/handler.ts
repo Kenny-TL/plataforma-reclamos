@@ -1,7 +1,6 @@
 import { adminClient } from "../_shared/supabase.ts";
 import { HttpError, json } from "../_shared/http.ts";
 import { requireStaff } from "../_shared/staff.ts";
-import { verifyTurnstile } from "../_shared/turnstile.ts";
 
 const BUCKET = "anexos-reclamos";
 const formats: Record<string, string[]> = { "application/pdf": ["pdf"], "image/jpeg": ["jpg", "jpeg"], "image/png": ["png"] };
@@ -26,7 +25,6 @@ export async function handleAnexos(req: Request): Promise<Response> {
     const staff = action === "subir-respuesta" ? await requireStaff(req) : null;
     const file = form.get("archivo"); const id = String(form.get("anexo_id") ?? "");
     if (!(file instanceof File) || !uuid.test(id)) throw new HttpError(400, "Datos del anexo incompletos.");
-    if (!staff && !await verifyTurnstile(req, form.get("turnstile_token"))) throw new HttpError(403, "CAPTCHA inválido o vencido.");
     const meta = await metadata(admin, id);
     if (staff) {
       await requireStaff(req, meta.reclamo_id);
@@ -71,7 +69,6 @@ export async function handleAnexos(req: Request): Promise<Response> {
     return json({ ok: true, url: data.signedUrl, expires_in: 300 });
   }
   if (body.accion !== "descargar-respuesta") throw new HttpError(400, "Acción no válida.");
-  if (!await verifyTurnstile(req, body.turnstile_token)) throw new HttpError(403, "CAPTCHA inválido o vencido.");
   const dni = String(body.dni ?? ""); const codigo = String(body.codigo ?? "").trim().toUpperCase(); const id = String(body.anexo_id ?? "");
   if (!/^\d{8}$/.test(dni) || !codigo || !uuid.test(id)) throw new HttpError(400, "DNI, código y documento son obligatorios.");
   const { data: route, error } = await admin.rpc("rpc_ruta_anexo_respuesta", { p_dni: dni, p_codigo: codigo, p_anexo_id: id });
